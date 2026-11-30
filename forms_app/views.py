@@ -1,6 +1,10 @@
 from django.shortcuts import render
 from .forms import FormContatto
 from django.http import HttpResponse
+from .models import Contatto
+from django.shortcuts import get_object_or_404,redirect
+from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth.decorators import login_required
 
 # Create your views here.
 def contatti(request):
@@ -35,5 +39,34 @@ def contatti(request):
         form = FormContatto()
 
     # arriviamo a questo punto se è la prima richiesta o se il form non è valido
-    context = {"form": form}
+    context={"form": form}
     return render(request, "contatto.html", context)
+
+def lista_contatti(request):
+    contatti = Contatto.objects.all()
+    context={'contatti' : contatti}
+    return render(request, "lista_contatti.html", context)
+
+@login_required(login_url="/accounts/login")
+def modifica_contatto(request, pk):
+    #preleva dal db l'oggetto corrispondente alla chiave
+    contatto = get_object_or_404(Contatto, id=pk)
+
+    if request.method == "GET": # prima get per caricare il form
+        form = FormContatto(instance=contatto) # al costruttore del form passo il contatto del db
+    if request.method == "POST": # seconda chiamata per modificare il contatto
+        form = FormContatto(request.POST, instance=contatto) # ora passo oltre al contatto prelevato dal db anche i dati modificati
+        if form.is_valid():
+            form.save()
+            return redirect('forms_app:lista_contatti') # url che reinderizza alla pagina lista_contatti.html
+    context={'form' : form, 'contatto' : contatto}
+    return render(request, 'modifica_contatto.html', context)
+
+@staff_member_required(login_url="/account/login")
+def elimina_contatto(request, pk):
+    contatto = get_object_or_404(Contatto, id=pk)
+    if request.method == "POST": # l'utente ha inviato il form di conferma eliminazione
+        contatto.delete() 
+        return redirect('forms_app:lista_contatti')
+    context={'contatto':contatto}
+    return render(request, 'elimina_contatto.html', context)
