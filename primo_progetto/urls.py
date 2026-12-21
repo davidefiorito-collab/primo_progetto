@@ -25,5 +25,6 @@ urlpatterns = [
     path('news/', include('news.urls')),
     path('forms_app/', include('forms_app.urls')),
     path('accounts/', include('django.contrib.auth.urls')),
+    path('accounts/', include('accounts.urls')),
     path('', views.index_root, name="index_root"),
 ]
